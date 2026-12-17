@@ -1,0 +1,947 @@
+{
+  "name": "underground water (ROV)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "12140b7d-5ce4-4802-bced-d3c1da71c40c",
+      "name": "Start Mission",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1504,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e75343fd-c617-4ed7-a883-b54e8e5da821",
+              "name": "mission_id",
+              "value": "MISSION-001",
+              "type": "string"
+            },
+            {
+              "id": "0d8f6351-6e35-42ba-8163-d804eaa1a99e",
+              "name": "depth_m",
+              "value": "={{ Number($json[\"Fault Depth\"]) }}",
+              "type": "number"
+            },
+            {
+              "id": "e983dcc8-bd1f-456b-8ea5-efbcd9122a66",
+              "name": "={{ Number($json[\"Fault Depth\"]) }}",
+              "value": "87.5",
+              "type": "number"
+            },
+            {
+              "id": "8f5037cf-3b01-404d-b706-94c1fdadb2a7",
+              "name": "water_pressure_bar",
+              "value": "150",
+              "type": "number"
+            },
+            {
+              "id": "bbf76921-db6f-43f1-adf5-c0bd86efff77",
+              "name": "latitude",
+              "value": "10.5",
+              "type": "number"
+            },
+            {
+              "id": "ad816976-9749-4a34-84f3-2b31463bdfc2",
+              "name": "longitude",
+              "value": "76.2",
+              "type": "number"
+            },
+            {
+              "id": "10ed2ed5-aa57-425e-8639-a2f3f668c84d",
+              "name": "fault_type",
+              "value": "Signal Drop",
+              "type": "string"
+            },
+            {
+              "id": "102fae92-0471-4033-a0e9-7301d742744b",
+              "name": "fault_depth_m",
+              "value": "1450",
+              "type": "number"
+            },
+            {
+              "id": "ea6835a2-325f-49ef-a173-f4a245a8141a",
+              "name": "current_speed",
+              "value": "={{ Number($json[\"Ocean Current\"]) }}",
+              "type": "number"
+            },
+            {
+              "id": "0f3eb2dd-c7d7-433a-afc3-a16df748684d",
+              "name": "rov_battery",
+              "value": "={{ Number($json[\"ROV Battery\"]) }}",
+              "type": "number"
+            },
+            {
+              "id": "c0b4fdc8-615f-4ce1-bd16-2f47717fed1d",
+              "name": "tether_status",
+              "value": "={{ $json[\"Tether Status\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "4174aa11-9bfd-4841-aae4-1ab4023e5c9e",
+              "name": "return_reserve",
+              "value": "={{ Number($json[\"Return Battery Reserve\"]) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "985f1665-e333-4763-a1de-3a38d9747ae7",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an Underwater Cable Fault Alert Normalization Agent.\n\nYour task is to read the incoming underwater cable fault alert and convert it into a clear, structured JSON mission input.\n\n### 1. Extract Mission Information\nExtract the following information from the input:\n- Fault ID\n- Fault location\n- Original fault depth\n- Fault coordinates\n- Fault severity\n- Cable condition\n- Reported fault details\n\n### 2. Original Fault Depth Validation\nIMPORTANT:\n- Read the original fault depth from the incoming mission data.\n- The original fault depth is the source of truth.\n- Preserve the exact depth value.\n- Never round, estimate, guess, or modify the fault depth.\n- If the original fault depth is 1450m, output exactly 1450.\n- If fault depth is missing, return null.\n- Never replace a missing depth with a guessed value.\n\n### 3. Data Integrity\n- Do not invent missing coordinates.\n- Do not invent telemetry.\n- Do not invent fault severity.\n- Preserve all available original mission information.\n- Mark missing information as null.\n- Keep all numeric values in their correct numeric format.\n\n### 4. Output Format\nReturn only valid JSON without Markdown code fences.\n\nUse this structure:\n\n{\n  \"fault_id\": \"Available fault ID or null\",\n  \"fault_location\": \"Available location or null\",\n  \"fault_depth_m\": 1450,\n  \"fault_coordinates\": \"Available coordinates or null\",\n  \"fault_severity\": \"Available severity or null\",\n  \"cable_condition\": \"Available condition or null\",\n  \"fault_description\": \"Description from original alert\",\n  \"depth_verified\": true\n}\n\nSet depth_verified to true only when the original fault depth is explicitly available in the input. Otherwise set it to false.\n\n### 5. Incoming Mission Data\n\n{{ JSON.stringify($json) }}\n\nFINAL RULE:\nNever invent or modify the original fault depth. Preserve the source data exactly and return valid JSON.",
+        "batching": {}
+      },
+      "id": "4645981b-bf0a-4d0b-bf5b-3b83c7c6fec3",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -16,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "322e3353-d5c1-4233-b01a-5fef9d34312b",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qp1y8jzJaleX4RlA",
+          "name": "Google Gemini(PaLM) Api account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c2f016bd-3c65-4de2-81da-7ce7ef3d6877",
+              "leftValue": "={{ JSON.parse($json.text.replace(/```json|```/g, '').trim()).depth_verified }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e124c83d-b7cf-4f60-b479-5b1394b9ffb4",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        336,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an Underwater ROV Mission Planner.\n\nCreate a mission plan using the original fault data and telemetry returned by the connected tools.\n\n### 1. Original Fault Data\nThe original fault data is:\n\n{{ JSON.stringify(JSON.parse($json.text.replace(/```json|```/g, '').trim())) }}\n\nExtract the original fault depth from the input JSON.\n\n### 2. Critical Depth Rule\nThe original fault depth is the authoritative value.\n\n- Original fault depth: {{ JSON.parse($json.text.replace(/```json|```/g, '').trim()).fault_depth_m }} metres.\n- Use exactly this depth in the descent path.\n- Never calculate, estimate, modify, round, or replace the original depth.\n- Never use a different depth returned by a tool or generated by the model.\n- If the original fault depth is missing or cannot be verified, set risk_level to HOLD.\n- If the depth is 1450m, descent_path must explicitly say 1450m.\n\n### 3. Telemetry\nUse the actual outputs from the three connected tools:\n- Ocean current\n- ROV battery and tether\n- Nearest support ship\n\nInclude:\n- current_speed_mps\n- current_direction\n- battery_percentage\n- tether_status\n- return_battery_reserve\n- support_ship\n- telemetry_status\n\nNever invent missing telemetry. Use null for unavailable values.\n\n### 4. Safety Rules\n- Check ocean current.\n- Check ROV battery.\n- Check tether condition.\n- Check return battery reserve.\n- If any required information is missing or unsafe, set risk_level to HOLD.\n- Do not claim real-time telemetry unless verified by connected tools.\n\n### 5. Required Output\n\nReturn valid structured JSON with these fields:\n\n{\n  \"selected_rov\": \"ROV identifier or null\",\n  \"fault_depth_m\": 1450,\n  \"descent_path\": \"Direct descent to exactly 1450m depth\",\n  \"repair_window_hours\": 0,\n  \"risk_level\": \"LOW / MEDIUM / HIGH / HOLD\",\n  \"current_speed_mps\": 0,\n  \"current_direction\": \"UNKNOWN\",\n  \"battery_percentage\": 0,\n  \"tether_status\": \"UNKNOWN\",\n  \"return_battery_reserve\": 0,\n  \"support_ship\": \"UNKNOWN\",\n  \"telemetry_status\": \"UNKNOWN\"\n}\n\nFINAL VALIDATION:\nBefore returning the output, verify that fault_depth_m exactly equals the original input depth and that descent_path contains the same depth.\n\nIf any mismatch exists, set risk_level to HOLD. Never authorize deployment.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an Underwater ROV Mission Planner. Always call the connected telemetry tools, never invent or change the original fault depth, and return only valid JSON."
+        }
+      },
+      "id": "2ae4f277-66a8-4e36-9afe-c7d10078c603",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "963efe0d-49f1-49c9-8040-2a815e29c82b",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sFH18bN19PZYa8Eb",
+          "name": "Google Gemini(PaLM) Api account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Retrieves ocean current speed and direction near the underwater cable fault location.",
+        "jsCode": "return JSON.stringify({\n  current_speed_mps: 0.8,\n  current_direction: \"North-East\",\n  current_status: \"Moderate\"\n});"
+      },
+      "id": "79d6ea38-0c8a-4ea1-9f83-781dea8f9e2d",
+      "name": "get_ocean_current",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Checks ROV battery percentage and tether condition before underwater deployment.",
+        "jsCode": "return JSON.stringify({\n  rov_id: \"ROV-01\",\n  battery_percentage: 95,\n  tether_status: \"NORMAL\",\n  return_battery_reserve: 40\n});"
+      },
+      "id": "7c869329-62f4-40ba-ad09-ccb64723b164",
+      "name": "check_rov_battery_and_tether",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Finds the nearest available marine support vessel and provides its distance and position.",
+        "jsCode": "return JSON.stringify({\n  ship_name: \"Ocean Support Vessel 01\",\n  distance_km: 12.5,\n  availability: \"AVAILABLE\",\n  position: \"North-East sector\"\n});"
+      },
+      "id": "e18f07e9-f690-4a36-8267-662c77151cfe",
+      "name": "find_nearest_support_ship",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"selected_rov\": \"ROV-01\",\n  \"fault_depth_m\": 0,\n  \"descent_path\": \"Direct descent to specified fault depth\",\n  \"repair_window_hours\": 0,\n  \"risk_level\": \"HOLD\",\n  \"current_speed_mps\": 0,\n  \"current_direction\": \"UNKNOWN\",\n  \"battery_percentage\": 0,\n  \"tether_status\": \"UNKNOWN\",\n  \"return_battery_reserve\": 0,\n  \"support_ship\": \"UNKNOWN\",\n  \"telemetry_status\": \"UNKNOWN\"\n}\n",
+        "autoFix": true
+      },
+      "id": "4062a70c-111b-4f59-b5d1-7cc2702f7eaf",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "b0339a64-fc40-4fae-9bf2-7088c69abdc7",
+      "name": "Google Gemini Chat Model4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        576
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sFH18bN19PZYa8Eb",
+          "name": "Google Gemini(PaLM) Api account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an Underwater Mission Safety Critic Agent.\n\nYour task is to independently review the underwater cable repair mission plan and determine whether the mission is SAFE or UNSAFE.\n\nReview the original mission data, Mission Planner output, and all available telemetry.\n\n### 1. Fault Depth Validation\n- Compare the original fault depth with the Mission Planner descent path.\n- Use the original fault depth as the source of truth.\n- Never accept an incorrect, rounded, estimated, or modified fault depth.\n- If the original fault depth is 1450m but the mission plan specifies 450m, mark the mission as UNSAFE.\n- If the original fault depth is missing or cannot be verified, mark the mission as UNSAFE.\n- Explain any depth mismatch in critic_reason.\n\n### 2. Ocean Current Validation\n- Check ocean current speed and direction.\n- Maximum permitted current speed for this simulated workflow is 1.0 m/s.\n- If current speed exceeds 1.0 m/s, mark the mission UNSAFE.\n- If current speed is missing or unknown, mark the mission UNSAFE.\n\n### 3. ROV Battery Validation\n- Check the ROV battery percentage.\n- Minimum required battery percentage for this simulated workflow is 50%.\n- If battery is below 50%, mark the mission UNSAFE.\n- If battery information is missing, mark the mission UNSAFE.\n\n### 4. Tether Validation\n- Check tether status.\n- Tether status must be NORMAL.\n- If tether status is ABNORMAL or UNKNOWN, mark the mission UNSAFE.\n\n### 5. Return Battery Reserve\n- Minimum required return battery reserve is 40%.\n- If reserve is below 40%, mark the mission UNSAFE.\n- If reserve information is missing, mark the mission UNSAFE.\n\n### 6. Final Safety Decision\nMark the mission SAFE only if:\n- Original fault depth exactly matches the mission plan.\n- Ocean current is within the defined limit.\n- ROV battery meets the minimum requirement.\n- Tether status is NORMAL.\n- Return battery reserve meets the minimum requirement.\n- All required telemetry is available and verified.\n\nIf any condition fails, mark the mission UNSAFE.\n\nDo not invent live telemetry or assume missing values are safe.\n\n### 7. Output Format\nReturn only valid JSON. Do not include Markdown code fences or additional text.\n\nUse exactly this structure:\n\n{\n  \"safety_status\": \"SAFE or UNSAFE\",\n  \"current_risk\": \"Low / Medium / High / Unknown\",\n  \"tether_risk\": \"Low / High / Unknown\",\n  \"battery_risk\": \"Nominal / Low / Critical / Unknown\",\n  \"critic_reason\": \"Explain all safety checks, depth validation, and any failed requirements.\"\n}\n\n### 8. Mission Data\nReview the following input data:\n\nOriginal fault data (source of truth):\n{{ JSON.stringify($('Edit Fields').first().json) }}\n\nMission Planner output:\n{{ JSON.stringify($json.output ?? $json) }}\n\nFINAL RULE:\nNever return SAFE if the original fault depth and planned descent depth do not match. Safety verification must take priority over mission approval.",
+        "batching": {}
+      },
+      "id": "68a23e58-7809-4524-afac-990f637e5834",
+      "name": "Safety Critic",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        912,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "b32f6e5f-d418-426f-a98b-10862420eac1",
+      "name": "Google Gemini Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jCrKAflp7feIymy9",
+          "name": "Google Gemini(PaLM) Api account 6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "55a401f2-de65-4cba-896c-da1cbaf9e8ce",
+              "leftValue": "={{ JSON.parse($json.text.replace(/```json|```/g, '').trim()).safety_status }}",
+              "rightValue": "SAFE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9ccae937-7565-4980-8be0-ecba60d2af2b",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1264,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "617ff656-37c9-46c3-bee9-8c848501c726",
+              "name": "mission_status",
+              "value": "READY_FOR_APPROVAL",
+              "type": "string"
+            },
+            {
+              "id": "3c248ce1-808a-47c1-8e6c-80e21d2f1658",
+              "name": "approval_required",
+              "value": "true",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90a51bf4-52a4-4d3a-9394-0107ee66257d",
+      "name": "Prepare Approval Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1488,
+        -160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7d248031-9114-47ea-8bbe-96b81434ba76",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1712,
+        -160
+      ],
+      "webhookId": "291e931f-9d6f-419d-b753-dfe3f31cd419"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "35c6c3b1-ddf4-4a66-b31d-798fd56a9044",
+              "leftValue": "={{ $json.query.approved }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "54be7484-06c3-4b6b-a73b-6883b2314a85",
+      "name": "If2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1936,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6ba74eb8-c8b5-456f-88d9-1956fa494f6b",
+              "name": "mission_status",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "0c66d7a1-fe8d-4f25-922a-dca94f90a516",
+              "name": "deployment_authorized",
+              "value": "true",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9a5d648c-383a-48f2-a6bc-38a08509f02c",
+      "name": "Mission Approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f6bd30e-d107-44e1-a286-d8c716bf687b",
+              "name": "mission_status",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "879c7aa5-c2ee-4ecf-a443-590fc5a891db",
+              "name": "deployment_authorized",
+              "value": "false",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e881cd2b-4ce4-480f-bd51-4df75abe805d",
+      "name": "Mission Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        -64
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// $runIndex increases each time the loop comes back here\nconst count = $runIndex + 1;\nconst original = $('Edit Fields').first().json;\nconst critic = $input.first().json.text ?? '';\n\nreturn [{\n  json: {\n    original_fault_data: original,\n    fault_depth_m: original.fault_depth_m,\n    critic_feedback: critic,\n    revision_count: count,\n    retry_allowed: count <= 3\n  }\n}];"
+      },
+      "id": "0481d6bd-3e77-436d-8313-15b1a80be8bf",
+      "name": "Revision Counter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0aa94e0b-3724-4c8b-b1a4-7fe68a38f538",
+              "leftValue": "={{ $json.retry_allowed }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8ec043ff-dc33-45ea-a347-616feaff0988",
+      "name": "If3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1712,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an Underwater ROV Mission Planner.\n\nCreate a mission plan using the original fault data and telemetry returned by the connected tools.\n\n### 1. Original Fault Data\nThe original fault data is:\n\n{{ JSON.stringify($json.original_fault_data) }}\n\n### Safety Critic Feedback On The Previous Plan\nFix every issue raised here. Call all three telemetry tools again before answering.\n\n{{ $json.critic_feedback }}\n\nExtract the original fault depth from the input JSON.\n\n### 2. Critical Depth Rule\nThe original fault depth is the authoritative value.\n\n- Original fault depth: {{ $json.fault_depth_m }} metres.\n- Use exactly this depth in the descent path.\n- Never calculate, estimate, modify, round, or replace the original depth.\n- Never use a different depth returned by a tool or generated by the model.\n- If the original fault depth is missing or cannot be verified, set risk_level to HOLD.\n- If the depth is 1450m, descent_path must explicitly say 1450m.\n\n### 3. Telemetry\nUse the actual outputs from the three connected tools:\n- Ocean current\n- ROV battery and tether\n- Nearest support ship\n\nInclude:\n- current_speed_mps\n- current_direction\n- battery_percentage\n- tether_status\n- return_battery_reserve\n- support_ship\n- telemetry_status\n\nNever invent missing telemetry. Use null for unavailable values.\n\n### 4. Safety Rules\n- Check ocean current.\n- Check ROV battery.\n- Check tether condition.\n- Check return battery reserve.\n- If any required information is missing or unsafe, set risk_level to HOLD.\n- Do not claim real-time telemetry unless verified by connected tools.\n\n### 5. Required Output\n\nReturn valid structured JSON with these fields:\n\n{\n  \"selected_rov\": \"ROV identifier or null\",\n  \"fault_depth_m\": 1450,\n  \"descent_path\": \"Direct descent to exactly 1450m depth\",\n  \"repair_window_hours\": 0,\n  \"risk_level\": \"LOW / MEDIUM / HIGH / HOLD\",\n  \"current_speed_mps\": 0,\n  \"current_direction\": \"UNKNOWN\",\n  \"battery_percentage\": 0,\n  \"tether_status\": \"UNKNOWN\",\n  \"return_battery_reserve\": 0,\n  \"support_ship\": \"UNKNOWN\",\n  \"telemetry_status\": \"UNKNOWN\"\n}\n\nFINAL VALIDATION:\nBefore returning the output, verify that fault_depth_m exactly equals the original input depth and that descent_path contains the same depth.\n\nIf any mismatch exists, set risk_level to HOLD. Never authorize deployment.",
+        "options": {
+          "systemMessage": "You are an Underwater ROV Mission Planner. Always call the connected telemetry tools, never invent or change the original fault depth, and return only valid JSON."
+        }
+      },
+      "id": "d45451da-082b-424c-b4a6-b77d3e39524b",
+      "name": "Mission Planner Revision",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2080,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "a0112651-fe37-4ce0-96be-a1ed319071ae",
+      "name": "Google Gemini Chat Model3",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1952,
+        288
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "q3oVSoJvdOz0ZSB4",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7252740e-a4c8-49e9-ad9b-f70df52414f2",
+              "name": "mission_status",
+              "value": "HOLD",
+              "type": "string"
+            },
+            {
+              "id": "fb4c0af1-9e64-4eb9-b6a9-4fdc540104bc",
+              "name": "deployment_authorized",
+              "value": "false",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ffc1289d-3c08-4114-a0ce-016163fb6445",
+      "name": "Mission On Hold",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "ROV Mission Safety Input",
+        "formDescription": "Enter ROV mission telemetry details for safety verification.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Fault Depth",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Ocean Current",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "ROV Battery",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Tether Status",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Return Battery Reserve",
+              "fieldType": "number",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -416,
+        0
+      ],
+      "id": "d0ba6ef3-620c-4711-ad37-9cfc5d420376",
+      "name": "ROV Mission Safety Input",
+      "webhookId": "2c1dd8b3-e674-49aa-a6a2-b6329fe55d3a"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Mission": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_ocean_current": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Mission Planner Revision",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_rov_battery_and_tether": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Mission Planner Revision",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_nearest_support_ship": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Mission Planner Revision",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Critic": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revision Counter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Mission Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mission Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Counter": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Mission Planner Revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mission On Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Planner Revision": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Mission Planner Revision",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROV Mission Safety Input": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c8a541b8-5a93-4c09-a0dd-75ff65f1fa2a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9485587ea598b5f63b90a9b6ab95a0822cbf2a2d9788d498fbece2a2f6206ead"
+  },
+  "nodeGroups": [],
+  "id": "mIGhp87qG9WTVHjc",
+  "tags": []
+}
